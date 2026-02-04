@@ -1,0 +1,7 @@
+{
+  "name": "Chef Gemini Mobile app",
+  "description": "The Active AI Sous-Chef that Sees, Shops, and Teaches.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
