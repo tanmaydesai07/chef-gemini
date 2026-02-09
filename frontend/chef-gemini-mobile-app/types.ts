@@ -3,7 +3,8 @@ export enum AppScreen {
   PROCESSING = 'PROCESSING',
   INGREDIENTS = 'INGREDIENTS',
   RECIPES = 'RECIPES',
-  STORE = 'STORE'
+  STORE = 'STORE',
+  COOKING = 'COOKING'
 }
 
 export interface Ingredient {

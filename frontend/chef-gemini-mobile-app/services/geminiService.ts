@@ -10,27 +10,20 @@ export const analyzeFridge = async (base64Image: string, userIntent?: string): P
   const cleanBase64 = base64Image.replace(/^data:image\/(png|jpg|jpeg|webp);base64,/, "");
 
   const prompt = userIntent 
-    ? `Analyze this fridge image. The user wants to cook: "${userIntent}". List visible ingredients. Then, determine if they can cook "${userIntent}". If ingredients are missing for it, list them. Also suggest 2 other alternative recipes based on available items.`
-    : `Analyze this fridge image. List the visible ingredients. Suggest 3 recipes the user can cook with these ingredients. If minor ingredients are missing, list them.`;
+    ? `User wants: "${userIntent}". List fridge ingredients. Check if possible. List missing items. Suggest 2 alternatives.`
+    : `List fridge ingredients. Suggest 3 recipes. List minor missing items.`;
 
   try {
     const response = await ai.models.generateContent({
       model: 'gemini-3-flash-preview',
       contents: {
         parts: [
-          {
-            inlineData: {
-              mimeType: 'image/jpeg',
-              data: cleanBase64
-            }
-          },
-          {
-            text: prompt
-          }
+          { inlineData: { mimeType: 'image/jpeg', data: cleanBase64 } },
+          { text: prompt }
         ]
       },
       config: {
-        systemInstruction: "You are Chef Gemini, a helpful AI sous-chef. Be concise. Identify ingredients accurately. For recipes, prioritize Indian cuisine if the ingredients suggest it.",
+        systemInstruction: "Chef Gemini. Concise. Accurate ingredients. Prioritize Indian cuisine.",
         responseMimeType: "application/json",
         responseSchema: {
           type: Type.OBJECT,
@@ -70,35 +63,20 @@ export const analyzeFridge = async (base64Image: string, userIntent?: string): P
     if (response.text) {
       return JSON.parse(response.text) as AnalysisResult;
     }
-    throw new Error("No response text from Gemini");
+    throw new Error("No response");
 
   } catch (error) {
-    console.error("Gemini Analysis Failed:", error);
-    // Fallback mock data for demo robustness if API fails or Key is invalid
+    console.error("Gemini Failed:", error);
     return {
-      ingredients: [
-        { name: "Tomatoes", confidence: "high" },
-        { name: "Eggs", confidence: "high" },
-        { name: "Milk", confidence: "medium" },
-        { name: "Coriander", confidence: "low" }
-      ],
-      recipes: [
-        {
-          id: "1",
-          name: userIntent || "Masala Omelet",
-          description: "Classic spicy Indian omelet with veggies.",
-          missingIngredients: ["Onions", "Green Chilies"],
-          matchPercentage: 85,
-          isUserIntent: !!userIntent
-        },
-        {
-          id: "2",
-          name: "Egg Curry",
-          description: "Rich tomato-based curry.",
-          missingIngredients: ["Ginger Garlic Paste"],
-          matchPercentage: 70
-        }
-      ]
+      ingredients: [{ name: "Tomatoes", confidence: "high" }],
+      recipes: [{
+        id: "1",
+        name: userIntent || "Simple Recipe",
+        description: "Quick dish",
+        missingIngredients: [],
+        matchPercentage: 80,
+        isUserIntent: !!userIntent
+      }]
     };
   }
 };

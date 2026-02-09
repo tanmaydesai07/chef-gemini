@@ -1,0 +1,178 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                     CHEF GEMINI + BLINKIT INTEGRATION                        ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                          CHEF GEMINI APP (Port 3000)                        │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+    ┌───────────────┐
+    │ CameraScreen  │ ──► User scans fridge
+    └───────┬───────┘
+            │
+            ▼
+    ┌───────────────┐
+    │ Gemini Vision │ ──► AI detects ingredients
+    │      API      │
+    └───────┬───────┘
+            │
+            ▼
+    ┌───────────────────┐
+    │ IngredientsScreen │ ──► Shows detected items
+    └─────────┬─────────┘
+              │
+              ▼
+    ┌───────────────┐
+    │ RecipeScreen  │ ──► AI suggests recipes
+    └───────┬───────┘
+            │
+            ▼
+    ┌───────────────┐
+    │  StoreScreen  │ ──► Missing ingredients?
+    └───────┬───────┘
+            │
+            │ YES - Click "Shop Now"
+            │
+            ▼
+    ┌─────────────────────────────────────────┐
+    │  localStorage.setItem():                │
+    │  - chefGemini_recipe: {...}             │
+    │  - chefGemini_returnUrl: current_url    │
+    └──────────────────┬──────────────────────┘
+                       │
+                       │ Redirect with URL params
+                       │
+                       ▼
+    ┌──────────────────────────────────────────────────────────────┐
+    │  window.location.href =                                       │
+    │  "http://localhost:5174?ingredients=X,Y&recipe=Recipe+Name"  │
+    └──────────────────────────────────────────────────────────────┘
+                       │
+                       │
+┌──────────────────────┼───────────────────────────────────────────────────────┐
+│                      ▼                                                        │
+│            BLINKIT CLONE APP (Port 5174)                                     │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+    ┌────────────────────────────────────┐
+    │  App.jsx - useEffect()             │
+    │  Parse URL parameters:             │
+    │  - const ingredients = params.get  │
+    │  - const recipe = params.get       │
+    └─────────────┬──────────────────────┘
+                  │
+                  ▼
+    ┌────────────────────────────────────┐
+    │  Show Recipe Banner (Purple)       │
+    │  "🍳 Shopping for: Recipe Name"    │
+    └────────────────────────────────────┘
+                  │
+                  ▼
+    ┌────────────────────────────────────────────┐
+    │  Filter & Highlight Products               │
+    │  - Match ingredient names                  │
+    │  - Add green border                        │
+    │  - Show "🍳 Needed" badge                  │
+    └─────────────┬──────────────────────────────┘
+                  │
+                  ▼
+    ┌────────────────────────────────────┐
+    │  User adds items to cart           │
+    └─────────────┬──────────────────────┘
+                  │
+                  ▼
+    ┌────────────────────────────────────┐
+    │  CartFooter - Click "Buy & Return" │
+    └─────────────┬──────────────────────┘
+                  │
+                  ▼
+    ┌──────────────────────────────────────────────┐
+    │  Check localStorage for returnUrl            │
+    │  If found:                                    │
+    │  - Show success alert                        │
+    │  - Set purchaseComplete = true               │
+    │  - Redirect back to Chef Gemini              │
+    └────────────────┬─────────────────────────────┘
+                     │
+                     │ window.location.href = returnUrl
+                     │
+                     ▼
+┌────────────────────┼──────────────────────────────────────────────────────┐
+│                    ▼                                                       │
+│          BACK TO CHEF GEMINI APP                                          │
+└───────────────────────────────────────────────────────────────────────────┘
+
+    ┌────────────────────────────────────────┐
+    │  App.tsx - useEffect()                 │
+    │  Check purchaseComplete flag           │
+    └─────────────┬──────────────────────────┘
+                  │
+                  ▼
+    ┌────────────────────────────────────────┐
+    │  Show Success Message:                 │
+    │  "🎉 Ingredients ordered!"             │
+    │  "🚚 Arriving in 8 minutes"            │
+    │  "👨‍🍳 Let's start cooking!"            │
+    └─────────────┬──────────────────────────┘
+                  │
+                  ▼
+    ┌────────────────────────────────────────┐
+    │  Clean up localStorage                 │
+    │  - Remove recipe                       │
+    │  - Remove returnUrl                    │
+    │  - Remove purchaseComplete             │
+    └────────────────────────────────────────┘
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                            DATA FLOW SUMMARY                                 ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+Chef Gemini → Blinkit:
+═════════════════════════
+• URL Parameter: ?ingredients=Onions,Ginger&recipe=Egg+Curry
+• localStorage: recipe object + return URL
+
+Blinkit → Chef Gemini:
+═════════════════════════
+• localStorage: purchaseComplete flag
+• Redirect: Back to original Chef Gemini URL
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                         KEY INTEGRATION POINTS                               ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+1. StoreScreen.tsx (Chef Gemini)
+   └─► Builds URL with query params
+   └─► Stores state in localStorage
+   └─► Redirects to Blinkit
+
+2. App.jsx (Blinkit)
+   └─► Parses URL parameters
+   └─► Passes data to components
+   └─► Shows contextual banner
+
+3. ProductCard.tsx (Blinkit)
+   └─► Receives isHighlighted prop
+   └─► Applies visual styling
+   └─► Shows "Needed" badge
+
+4. CartFooter.tsx (Blinkit)
+   └─► Detects Chef Gemini context
+   └─► Handles checkout differently
+   └─► Redirects back with flag
+
+5. App.tsx (Chef Gemini)
+   └─► Detects return via flag
+   └─► Shows confirmation
+   └─► Cleans up storage
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                            PORT CONFIGURATION                                ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+Chef Gemini:    localhost:3000   (vite.config.ts)
+Blinkit Clone:  localhost:5174   (vite.config.js)
+

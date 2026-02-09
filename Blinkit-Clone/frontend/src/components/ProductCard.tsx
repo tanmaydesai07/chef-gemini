@@ -5,16 +5,41 @@ import { useCart } from '../CartContext';
 
 interface ProductCardProps {
   product: Product;
+  isHighlighted?: boolean;
 }
 
-const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
+const ProductCard: React.FC<ProductCardProps> = ({ product, isHighlighted = false }) => {
   const { cart, addToCart, increaseQuantity, decreaseQuantity } = useCart();
   
   const cartItem = cart.find(item => item.id === product.id);
   const quantity = cartItem?.quantity || 0;
 
   return (
-    <div className="product-card">
+    <div className="product-card" style={isHighlighted ? {
+      border: '2px solid #10b981',
+      boxShadow: '0 4px 12px rgba(16, 185, 129, 0.2)',
+      position: 'relative'
+    } : {}}>
+      {/* Chef Gemini Badge */}
+      {isHighlighted && (
+        <div style={{
+          position: 'absolute',
+          top: '8px',
+          left: '8px',
+          background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+          color: 'white',
+          padding: '4px 10px',
+          borderRadius: '12px',
+          fontSize: '11px',
+          fontWeight: '700',
+          zIndex: 10,
+          boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+          textTransform: 'uppercase',
+          letterSpacing: '0.5px'
+        }}>
+          🍳 Needed
+        </div>
+      )}
       {/* Image Container */}
       <div className="product-image-container">
         <img
