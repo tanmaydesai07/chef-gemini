@@ -49,15 +49,10 @@ function App() {
     setShowPayment(true);
   };
 
-  // Improved ingredient matching function - prevents brand name false positives
+  // Improved ingredient matching function
   const matchesIngredient = (productName, ingredient) => {
     const product = productName.toLowerCase();
     const ing = ingredient.toLowerCase();
-    
-    // Exclude brand/snack items from cooking ingredient matching
-    const snackBrands = ['haldiram', 'lays', 'kurkure', 'parle', 'britannia', 'bisleri', 
-                         'coca', 'sprite', 'tropicana', 'red bull', 'bhujia', 'biscuit'];
-    const isSnackProduct = snackBrands.some(brand => product.includes(brand));
     
     // Split into words for word-boundary matching
     const productWords = product.split(/[\s-()]+/).filter(w => w.length > 0);
@@ -66,6 +61,14 @@ function App() {
     // Helper: Check if word exists in array (exact match)
     const hasWord = (words, word) => words.some(w => w === word);
     
+    // Helper: Check if any word from list1 exists in list2
+    const hasAnyWord = (words1, words2) => words1.some(w => hasWord(words2, w));
+    
+    // Direct exact word match
+    if (hasAnyWord(ingredientWords, productWords)) {
+      return true;
+    }
+    
     // Ignore common cooking descriptors
     const ignoreWords = ['fresh', 'powder', 'seeds', 'oil', 'leaves', 'paste', 'organic', 'natural'];
     const filterSignificant = (words) => words.filter(w => !ignoreWords.includes(w) && w.length >= 3);
@@ -73,18 +76,12 @@ function App() {
     const sigProductWords = filterSignificant(productWords);
     const sigIngWords = filterSignificant(ingredientWords);
     
-    // Direct exact word match (skip for snacks unless very specific)
-    if (sigIngWords.some(w => hasWord(sigProductWords, w))) {
-      // If it's a snack, require full ingredient phrase match to avoid false positives
-      if (isSnackProduct) {
-        return product.includes(ing) || ing.includes(product);
-      }
+    // Check significant word overlap
+    if (hasAnyWord(sigIngWords, sigProductWords)) {
       return true;
     }
     
-    // Special mappings for cooking ingredients (skip entirely for snack products)
-    if (isSnackProduct) return false;
-    
+    // Special mappings for common Indian cooking terms (word-boundary safe)
     const mappings = {
       'oil': ['cooking', 'refined', 'vegetable', 'sunflower', 'mustard'],
       'cumin': ['jeera'],
@@ -113,6 +110,7 @@ function App() {
     for (const ingWord of sigIngWords) {
       if (mappings[ingWord]) {
         const alternatives = mappings[ingWord];
+        // Check if any alternative word exists in product words
         if (alternatives.some(alt => hasWord(productWords, alt))) {
           return true;
         }
@@ -123,6 +121,7 @@ function App() {
     for (const prodWord of sigProductWords) {
       if (mappings[prodWord]) {
         const alternatives = mappings[prodWord];
+        // Check if any alternative word exists in ingredient words
         if (alternatives.some(alt => hasWord(ingredientWords, alt))) {
           return true;
         }
